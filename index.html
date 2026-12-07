@@ -1931,7 +1931,7 @@ button { font: inherit; color: inherit; }
   document.getElementById("t-plus").addEventListener("click", function () { if (S.size < SIZES.length - 1) { S.size++; save(); applySize(); } });
   document.getElementById("b-undo").addEventListener("click", function () { var it = currentItem(); if (it) untap(it); });
   document.getElementById("b-reset").addEventListener("click", function () { var it = currentItem(); if (it) resetItem(it); });
-  document.getElementById("b-copy").addEventListener("click", function () { var it = currentItem(); if (it) copyText(plain(it)); });
+  document.getElementById("b-copy").addEventListener("click", function () { var it = currentItem(); if (it) copyText(rawText(it)); });
   document.getElementById("b-share").addEventListener("click", function () {
     var it = currentItem();
     if (!it) return;
