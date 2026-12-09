@@ -119,6 +119,11 @@ button { font: inherit; color: inherit; }
 .prog .track { flex: 1; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .prog .track i { display: block; height: 100%; width: 0; background: var(--accent); }
 .prog span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.idx-btn { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.sheet-list button { color: var(--fg); font-family: inherit; }
+.sheet-list button .nm { flex: 1; }
+.sheet-list button.here { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.sheet-list button.fin .nm { color: var(--muted); }
 .when { margin: 6px 0 0; font-size: .92rem; line-height: 1.55; font-weight: 600; color: var(--fg); text-align: center; }
 
 .stage { position: relative; flex: 1; min-height: 0; }
@@ -465,6 +470,7 @@ button { font: inherit; color: inherit; }
     <div class="prog" aria-live="polite">
       <div class="track"><i id="bar"></i></div>
       <span id="prog-txt"></span>
+      <button type="button" id="b-index" class="idx-btn" aria-haspopup="dialog">☰ الفهرس</button>
     </div>
     <div class="nav-row">
       <button type="button" id="nav-prev">السابق</button>
@@ -481,6 +487,12 @@ button { font: inherit; color: inherit; }
     <button type="button" id="b-reset">إعادة</button>
     <button type="button" id="b-copy">نسخ</button>
     <button type="button" id="b-share">مشاركة</button>
+  </div>
+</div>
+<div class="sheet" id="idx" hidden role="dialog" aria-modal="true" aria-labelledby="idx-h">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2 id="idx-h">الفهرس</h2><button type="button" id="idx-close">إغلاق</button></div>
+    <ul class="sheet-list" id="idx-list"></ul>
   </div>
 </div>
 <div id="toast" class="toast" hidden role="status"></div>
@@ -2145,6 +2157,7 @@ button { font: inherit; color: inherit; }
   });
 
   document.addEventListener("keydown", function (e) {
+    if (idx && !idx.hidden) return;
     if (e.key === "ArrowLeft") { e.preventDefault(); go(cur + 1, true); }
     else if (e.key === "ArrowRight") { e.preventDefault(); go(cur - 1, true); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -2156,6 +2169,36 @@ button { font: inherit; color: inherit; }
   });
   document.getElementById("nav-next").addEventListener("click", function () { go(cur + 1, true); });
   document.getElementById("nav-prev").addEventListener("click", function () { go(cur - 1, true); });
+  /* Index sheet: every card of the current section by title, with its state;
+     tapping one jumps straight to it. */
+  var idx = document.getElementById("idx"), idxList = document.getElementById("idx-list"), idxReturn = null;
+  function openIndex() {
+    idxList.textContent = "";
+    var hereBtn = null;
+    list.forEach(function (it, i) {
+      var li = el("li"), b = el("button");
+      b.type = "button";
+      var d = doneOf(it), fin = isFin(it);
+      b.appendChild(el("span", "nm", ar(i + 1) + ". " + it.title));
+      b.appendChild(el("span", "st", i === cur ? "◀ هنا" : fin ? "✓" : d > 0 ? ar(d) + " / " + ar(it.count) : ""));
+      if (fin) b.classList.add("fin");
+      if (i === cur) { b.classList.add("here"); hereBtn = b; }
+      b.addEventListener("click", function () { closeIndex(); go(i, false); });
+      li.appendChild(b);
+      idxList.appendChild(li);
+    });
+    idxReturn = document.activeElement;
+    idx.hidden = false;
+    if (hereBtn) { hereBtn.scrollIntoView({ block: "center" }); hereBtn.focus(); }
+  }
+  function closeIndex() {
+    idx.hidden = true;
+    if (idxReturn && idxReturn.focus) idxReturn.focus();
+  }
+  document.getElementById("b-index").addEventListener("click", openIndex);
+  document.getElementById("idx-close").addEventListener("click", closeIndex);
+  idx.addEventListener("click", function (e) { if (e.target === idx) closeIndex(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !idx.hidden) closeIndex(); }, true);
   window.addEventListener("resize", function () {
     place(cur * (car.clientWidth || 0), false);
     refreshMore();

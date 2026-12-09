@@ -1,4 +1,4 @@
-const CACHE = "adhkar-v67";
+const CACHE = "adhkar-v68";
 const CORE = [
   "./",
   "./index.html",
