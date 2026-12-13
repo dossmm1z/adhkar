@@ -1,4 +1,4 @@
-const CACHE = "adhkar-v82";
+const CACHE = "adhkar-v83";
 const CORE = [
   "./",
   "./index.html",
@@ -39,6 +39,21 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+
+  const isPage = e.request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");
+  if (isPage) {
+    // Network first for the page itself, so new cards show up right away; cache is the offline fallback.
+    e.respondWith(
+      fetch(e.request, { cache: "no-store" }).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put("./index.html", copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match("./index.html")))
+    );
+    return;
+  }
 
   const update = fetch(e.request).then((res) => {
     if (res && res.ok) {
